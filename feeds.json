@@ -1,0 +1,19 @@
+{
+  "feeds": [
+    {
+      "name": "Techsnap Pune",
+      "type": "ics",
+      "url": "https://techsnap.in/events/city/pune/calendar.ics"
+    },
+    {
+      "name": "Luma Pune",
+      "type": "ics",
+      "url": "https://api.luma.com/ics/get?entity=calendar&id=cal-tV6FGatisYCHqkn"
+    },
+    {
+      "name": "GDG Pune Meetup",
+      "type": "rss",
+      "url": "https://www.meetup.com/pune-gdg/events/rss/"
+    }
+  ]
+}
