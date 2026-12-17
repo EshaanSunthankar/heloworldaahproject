@@ -92,6 +92,40 @@ def parse_rss(raw):
     return [e for e in events if e["id"]]
 
 
+def parse_json(raw):
+    """Techsnap open API. Accepts a bare list or an object that wraps the list."""
+    data = json.loads(raw)
+    items = data
+    if isinstance(data, dict):
+        items = next((data[k] for k in ("events", "hackathons", "items", "data", "results")
+                      if isinstance(data.get(k), list)), None)
+        if items is None:
+            items = next((v for v in data.values() if isinstance(v, list)), [])
+    events = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        title = str(it.get("title") or it.get("name") or "").strip()
+        link = it.get("register_url") or it.get("url") or ""
+        date = str(it.get("start_date") or it.get("date") or it.get("deadline") or "").replace("-", "")[:8]
+        ident = it.get("url") or it.get("register_url") or (title + date)
+        if not title or not ident:
+            continue
+        topics = it.get("topics") or []
+        topics = " ".join(topics) if isinstance(topics, list) else str(topics)
+        text = " ".join(str(x) for x in (it.get("type"), topics, it.get("organiser"),
+                                         it.get("description")) if x)
+        place = ", ".join(str(x) for x in (it.get("venue"), it.get("city")) if x)
+        if it.get("mode") == "online":
+            place = "Online"
+        free = it.get("free")
+        events.append({"id": str(ident), "title": title, "text": text, "date": date,
+                       "place": place, "url": link,
+                       "time": it.get("start_time_ist") or "",
+                       "cost": "Free" if free is True else ("Paid" if free is False else "")})
+    return events
+
+
 def matches(e):
     text = (e["title"] + " " + e["text"]).lower()
     return any(re.search(r"\b" + re.escape(k) + r"\b", text) for k in KEYWORDS)
@@ -122,7 +156,8 @@ def main():
         name = feed["name"]
         try:
             raw = fetch(feed["url"])
-            events = parse_rss(raw) if feed.get("type") == "rss" else parse_ics(raw)
+            kind = feed.get("type")
+            events = parse_rss(raw) if kind == "rss" else parse_json(raw) if kind == "json" else parse_ics(raw)
             if not events:
                 raise ValueError("feed had 0 events, the format may have changed")
         except Exception as ex:
@@ -134,11 +169,11 @@ def main():
         total += len(events)
         # a feed seen for the first time is recorded silently, so adding a feed never floods you
         if name in initialised:
-            to_alert = [e for e in events if e["id"] not in seen and matches(e)]
+            to_alert = [e for e in events if e["id"] not in seen and (feed.get("always_match") or matches(e))]
         else:
             to_alert = []
         alert_ids = {e["id"] for e in to_alert}
-        alerts += [(name, e) for e in to_alert]
+        alerts += [(feed, e) for e in to_alert]
         initialised.add(name)
         # everything except pending alerts is marked seen now; alerts are marked once delivered
         seen |= {e["id"] for e in events} - alert_ids
@@ -148,8 +183,12 @@ def main():
     send_failed = 0
     if first_run and not telegram(f"Pune event tracker is on. Watching {total} events from {len(feeds)} feed(s)."):
         send_failed += 1
-    for name, e in alerts:
-        if telegram(f"New event: {e['title']}\n{fmt_date(e['date'])}\n{e['place']}\n{e['url']}\n(via {name})"):
+    for feed, e in alerts:
+        when = " ".join(x for x in (fmt_date(e["date"]), e.get("time", "")) if x)
+        lines = [f"New event: {e['title']}", when,
+                 " | ".join(x for x in (e.get("cost", ""), e["place"]) if x), e["url"],
+                 feed.get("credit") or f"(via {feed['name']})"]
+        if telegram("\n".join(l for l in lines if l)):
             seen.add(e["id"])
         else:
             send_failed += 1  # left unseen, so the next run tries again

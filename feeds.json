@@ -1,9 +1,17 @@
 {
   "feeds": [
     {
-      "name": "Techsnap Pune",
-      "type": "ics",
-      "url": "https://techsnap.in/events/city/pune/calendar.ics"
+      "name": "Techsnap Pune (API)",
+      "type": "json",
+      "url": "https://techsnap.in/events/feed.json?city=pune",
+      "credit": "Tech events in Pune, updated daily by Techsnap: https://techsnap.in/events/city/pune"
+    },
+    {
+      "name": "Techsnap Hackathons",
+      "type": "json",
+      "url": "https://techsnap.in/hackathons/feed.json",
+      "always_match": true,
+      "credit": "Hackathons by Techsnap: https://techsnap.in/hackathons"
     },
     {
       "name": "Luma Pune",
