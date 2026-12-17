@@ -47,10 +47,22 @@ def telegram(msg):
 
 
 def fetch(url):
+    """Read a feed. Retries a few times, since a one-off server error is usually gone a moment later."""
     if url.startswith("file://"):
         return open(url[7:], encoding="utf-8").read()
     req = urllib.request.Request(url, headers={"User-Agent": "pune-event-tracker"})
-    return urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+    for attempt in range(4):
+        try:
+            return urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+        except urllib.error.HTTPError as ex:
+            if ex.code < 500 and ex.code != 429:
+                raise  # a real refusal such as 403 or 404, retrying will not help
+            if attempt == 3:
+                raise
+        except Exception:
+            if attempt == 3:
+                raise
+        time.sleep(5 * (attempt + 1))
 
 
 def parse_ics(raw):
