@@ -135,6 +135,7 @@
 "https://techsnap.in/events/jan-27-physical-ai-ml-and-computer-vision-meetup-purpose-built-robots-e8430465",
 "https://techsnap.in/events/java-in-production-series-part-1-b8d2719e",
 "https://techsnap.in/events/java-training-re-exam-edf8d559",
+"https://techsnap.in/events/job-search-interview-prep-from-application-to-offer-b3f82bf0",
 "https://techsnap.in/events/kcd-pune-2027-c019707a",
 "https://techsnap.in/events/kong-konnect-2027-platform-roadmap-vision-93b005bb",
 "https://techsnap.in/events/launch-vehicle-design-workshop-c038553e",
@@ -736,5 +737,7 @@
 "Techsnap Pune",
 "Techsnap Pune (API)"
 ],
-"failing": []
+"failing": [
+"GDG Pune Meetup"
+]
 }
